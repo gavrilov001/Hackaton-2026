@@ -18,7 +18,7 @@ import {
   publicProcedure,
   userProcedure,
 } from '#/orpc/base'
-import { visibleCourse } from './courses'
+import { courseBrief, visibleCourse } from './courses'
 import { byId, found, id } from './shared'
 
 type User = { id: string; role?: string | null } | null
@@ -131,7 +131,7 @@ export const testRoutes = {
     .input(byId)
     .handler(async ({ input, context }) => {
       const test = await visibleTest(input.id, context.user)
-      const [asked, attempts] = await Promise.all([
+      const [asked, attempts, course] = await Promise.all([
         testQuestions(test.id, isAdmin(context.user)),
         context.user
           ? db
@@ -145,9 +145,11 @@ export const testRoutes = {
               )
               .orderBy(desc(testAttempts.startedAt))
           : [],
+        courseBrief(test.courseId),
       ])
       return {
         ...test,
+        course,
         questionCount: asked.length,
         maxScore: asked.reduce((sum, q) => sum + q.points, 0),
         // learners see the questions only once they start

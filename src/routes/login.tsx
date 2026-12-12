@@ -49,26 +49,54 @@ function LoginPage() {
       return
     }
     await queryClient.resetQueries()
-    await navigate({ to: '/courses' })
+    await navigate({ to: '/' })
   }
 
+  const tab = (value: boolean, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={signUp === value}
+      onClick={() => {
+        setSignUp(value)
+        setError(null)
+      }}
+      className={`min-h-11 flex-1 cursor-pointer border-b-[3px] font-semibold ${signUp === value ? 'border-[var(--brand)]' : 'muted border-transparent'}`}
+    >
+      {label}
+    </button>
+  )
+
   return (
-    <main className="mx-auto max-w-sm px-4 py-12">
+    <main className="mx-auto max-w-md px-4 py-10">
+      <h1 className="font-book mb-6 text-3xl font-bold">Добредојде</h1>
       <div className="card">
-        <h1 className="mb-4 text-xl font-extrabold">
-          {signUp ? 'Нова сметка' : 'Најава'}
-        </h1>
+        <div role="tablist" className="mb-5 flex border-b border-[var(--edge)]">
+          {tab(false, 'Најава')}
+          {tab(true, 'Нова сметка')}
+        </div>
         <form
-          className="space-y-3"
+          className="space-y-4"
           onSubmit={onForm((form) => void submit(form))}
         >
           {signUp && (
             <Field label="Име">
-              <input name="name" required className="field" />
+              <input
+                name="name"
+                required
+                autoComplete="name"
+                className="field"
+              />
             </Field>
           )}
           <Field label="Е-пошта">
-            <input name="email" type="email" required className="field" />
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              className="field"
+            />
           </Field>
           <Field label="Лозинка">
             <input
@@ -76,6 +104,7 @@ function LoginPage() {
               type="password"
               required
               minLength={8}
+              autoComplete={signUp ? 'new-password' : 'current-password'}
               className="field"
             />
           </Field>
@@ -86,23 +115,20 @@ function LoginPage() {
             disabled={busy}
             className="w-full"
           >
-            {signUp ? 'Регистрирај се' : 'Најави се'}
+            {signUp ? 'Направи сметка' : 'Најави се'}
           </Button>
         </form>
-        <div className="my-4 border-t border-[var(--edge)] pt-4">
-          <GuestButton
-            className="btn w-full"
-            onDone={() => navigate({ to: '/courses' })}
-          />
-        </div>
-        <button
-          type="button"
-          className="link mt-4 cursor-pointer text-sm"
-          onClick={() => setSignUp(!signUp)}
-        >
-          {signUp ? 'Веќе имам сметка' : 'Направи нова сметка'}
-        </button>
       </div>
+
+      <section className="mt-8 text-center">
+        <p className="muted mb-3 text-sm">
+          Само сакаш да погледнеш? Пробај без сметка.
+        </p>
+        <GuestButton
+          className="btn w-full"
+          onDone={() => navigate({ to: '/' })}
+        />
+      </section>
     </main>
   )
 }

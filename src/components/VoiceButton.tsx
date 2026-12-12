@@ -1,8 +1,10 @@
-// Records a spoken answer and hands back its text. The recording is not kept.
+// Records a spoken answer and hands back its text. The recording is sent once
+// for speech recognition and is not kept; the learner can listen to it here.
 import { useMutation } from '@tanstack/react-query'
+import { Loader2, Mic, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { client } from '#/orpc/client'
-import { Button, ErrorBox } from './ui'
+import { ErrorBox } from './ui'
 
 const MAX_SECONDS = 120
 
@@ -19,6 +21,7 @@ export function VoiceButton({
 }) {
   const recorder = useRef<MediaRecorder | null>(null)
   const [seconds, setSeconds] = useState<number | null>(null)
+  const [clip, setClip] = useState<string | null>(null)
   const [denied, setDenied] = useState<{ message: string } | null>(null)
   const recording = seconds !== null
 
@@ -31,6 +34,7 @@ export function VoiceButton({
     () => onBusy(recording || transcribe.isPending),
     [recording, transcribe.isPending],
   )
+  useEffect(() => () => void (clip && URL.revokeObjectURL(clip)), [clip])
 
   const stop = () => {
     if (recorder.current?.state === 'recording') recorder.current.stop()
@@ -38,6 +42,7 @@ export function VoiceButton({
 
   const start = async () => {
     setDenied(null)
+    setClip(null)
     transcribe.reset()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -49,7 +54,9 @@ export function VoiceButton({
         setSeconds(null)
         const type = media.mimeType
         const name = `answer.${type.includes('mp4') ? 'mp4' : 'webm'}`
-        transcribe.mutate(new File(chunks, name, { type }))
+        const file = new File(chunks, name, { type })
+        setClip(URL.createObjectURL(file))
+        transcribe.mutate(file)
       }
       media.start()
       recorder.current = media
@@ -79,20 +86,49 @@ export function VoiceButton({
     [],
   )
 
+  const time =
+    seconds === null
+      ? ''
+      : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
   return (
-    <>
-      <Button
-        variant={recording ? 'danger' : undefined}
-        disabled={transcribe.isPending}
-        onClick={() => (recording ? stop() : void start())}
-      >
-        {recording
-          ? `■ Стоп (${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')})`
-          : transcribe.isPending
-            ? 'Се претвора во текст…'
-            : '🎤 Одговори со глас'}
-      </Button>
-      <ErrorBox error={denied ?? transcribe.error} />
-    </>
+    <div className="flex flex-wrap items-center gap-3">
+      {recording ? (
+        <button
+          type="button"
+          onClick={stop}
+          className="btn border-[var(--bad)] text-[var(--bad)]"
+        >
+          <span
+            className="anim-record h-2.5 w-2.5 rounded-full bg-[var(--bad)]"
+            aria-hidden
+          />
+          Се снима {time}
+          <Square size={16} fill="currentColor" aria-hidden />
+          <span className="sr-only">Запри</span>
+        </button>
+      ) : transcribe.isPending ? (
+        <span className="btn" aria-live="polite">
+          <Loader2 size={18} className="animate-spin" aria-hidden />
+          Се препознава говорот…
+        </span>
+      ) : (
+        <button type="button" className="btn" onClick={() => void start()}>
+          <Mic size={18} aria-hidden />
+          {clip ? 'Сними пак' : 'Кажи го одговорот'}
+        </button>
+      )}
+      {clip && !recording && (
+        <audio
+          controls
+          src={clip}
+          className="h-10 max-w-full"
+          aria-label="Преслушај ја снимката"
+        />
+      )}
+      <div className="w-full">
+        <ErrorBox error={denied ?? transcribe.error} />
+      </div>
+    </div>
   )
 }

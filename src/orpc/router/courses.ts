@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/server'
-import { and, asc, desc, eq, exists } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, getTableColumns } from 'drizzle-orm'
 import * as z from 'zod'
 import { db } from '#/db/index'
 import {
@@ -14,6 +14,7 @@ import {
   lessons,
   modules,
   sections,
+  subjects,
 } from '#/db/schema'
 import { adminProcedure, isAdmin, publicProcedure } from '#/orpc/base'
 import { byId, found, id, uniqueSlug } from './shared'
@@ -32,6 +33,21 @@ export async function visibleCourse(courseId: number, user: User) {
       : undefined,
     'Course',
   )
+}
+
+/** What practice screens need to show the course they belong to. */
+export async function courseBrief(courseId: number) {
+  const [row] = await db
+    .select({
+      id: courses.id,
+      title: courses.title,
+      grade: courses.grade,
+      subjectName: subjects.name,
+    })
+    .from(courses)
+    .innerJoin(subjects, eq(subjects.id, courses.subjectId))
+    .where(eq(courses.id, courseId))
+  return row
 }
 
 const fields = {
@@ -58,8 +74,9 @@ const list = publicProcedure
   )
   .handler(({ input, context }) =>
     db
-      .select()
+      .select({ ...getTableColumns(courses), subjectName: subjects.name })
       .from(courses)
+      .innerJoin(subjects, eq(subjects.id, courses.subjectId))
       .where(
         and(
           isAdmin(context.user) ? undefined : eq(courses.status, 'published'),
@@ -91,7 +108,7 @@ const get = publicProcedure
   .route({ method: 'GET', path: '/courses/{id}', tags: ['courses'] })
   .input(byId)
   .handler(async ({ input, context }) => {
-    const [course, inCategories, courseModules, courseLessons] =
+    const [course, inCategories, courseModules, courseLessons, [subject]] =
       await Promise.all([
         visibleCourse(input.id, context.user),
         db
@@ -114,9 +131,15 @@ const get = publicProcedure
           .from(lessons)
           .where(eq(lessons.courseId, input.id))
           .orderBy(asc(lessons.position), asc(lessons.id)),
+        db
+          .select({ name: subjects.name })
+          .from(subjects)
+          .innerJoin(courses, eq(courses.subjectId, subjects.id))
+          .where(eq(courses.id, input.id)),
       ])
     return {
       ...course,
+      subjectName: subject.name,
       categories: inCategories,
       modules: courseModules,
       lessons: courseLessons,

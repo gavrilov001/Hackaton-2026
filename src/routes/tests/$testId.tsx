@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { ArrowRight, Clock, MessagesSquare, Target } from 'lucide-react'
+import { Cover } from '#/components/Cover'
 import {
   Badge,
   Button,
@@ -13,7 +15,8 @@ import {
   useMe,
 } from '#/components/ui'
 import { testStatuses } from '#/db/test-schema'
-import { dateTime, statusLabel } from '#/lib/labels'
+import { dateTime, gradeLabel, statusLabel } from '#/lib/labels'
+import { ageOf, subjectStyle } from '#/lib/subjects'
 import { client, orpc } from '#/orpc/client'
 
 export const Route = createFileRoute('/tests/$testId')({ component: TestPage })
@@ -30,40 +33,75 @@ function TestPage() {
 
   if (!data) {
     return (
-      <Page title="Тест">
+      <Page title="Вежба" back={{ to: '/courses', label: 'Предмети' }}>
         <ErrorBox error={test.error} />
         {!test.error && <p className="muted">Се вчитува…</p>}
       </Page>
     )
   }
   const open = data.attempts.find((a) => a.status === 'in_progress')
+  const young = ageOf(data.course.grade) === 'young'
 
   return (
     <Page
+      age={ageOf(data.course.grade)}
+      style={subjectStyle(data.course.subjectName)}
+      kicker={`Вежба · ${data.course.title}`}
       title={data.title}
-      subtitle={data.description}
-      back={{ to: `/courses/${data.courseId}`, label: 'Назад кон курсот' }}
-    >
-      <div className="card mb-5">
-        <div className="mb-4 flex flex-wrap gap-2">
-          <Badge>
-            {data.questionCount}{' '}
-            {data.questionCount === 1 ? 'прашање' : 'прашања'}
-          </Badge>
-          <Badge>{data.maxScore} поени</Badge>
-          <Badge>положено од {data.passingScore}%</Badge>
-          {data.timeLimitMinutes && (
-            <Badge>{data.timeLimitMinutes} минути</Badge>
-          )}
+      subtitle={data.description || undefined}
+      back={{
+        to: `/courses/${data.courseId}${data.lessonId ? `?lesson=${data.lessonId}` : ''}`,
+        label: 'Назад кон лекцијата',
+      }}
+      cover={
+        <div className="w-16 sm:w-20">
+          <Cover
+            subject={data.course.subjectName}
+            title={data.course.title}
+            grade={data.course.grade}
+            size="sm"
+          />
         </div>
-        <p className="muted mb-4 text-sm">
-          Одговараш како во разговор. Вештачката интелигенција поставува
-          дополнителни прашања, а потоа дава оценка.
-        </p>
+      }
+    >
+      <section className="max-w-2xl">
+        <ul className="mb-6 space-y-3">
+          <li className="flex items-start gap-3">
+            <MessagesSquare
+              size={22}
+              className="mt-0.5 shrink-0 text-[var(--subject-ink)]"
+              aria-hidden
+            />
+            {young
+              ? 'Одговори со свои зборови. Може и со глас.'
+              : 'Одговараш со свои зборови, со пишување или со глас. Ако нешто недостасува, добиваш дополнително прашање, а потоа оценка.'}
+          </li>
+          <li className="flex items-start gap-3">
+            <Target
+              size={22}
+              className="mt-0.5 shrink-0 text-[var(--subject-ink)]"
+              aria-hidden
+            />
+            {data.questionCount}{' '}
+            {data.questionCount === 1 ? 'прашање' : 'прашања'} · {data.maxScore}{' '}
+            поени · положуваш со {data.passingScore}%
+          </li>
+          {data.timeLimitMinutes && (
+            <li className="flex items-start gap-3">
+              <Clock
+                size={22}
+                className="mt-0.5 shrink-0 text-[var(--subject-ink)]"
+                aria-hidden
+              />
+              {data.timeLimitMinutes} минути
+            </li>
+          )}
+        </ul>
         <ErrorBox error={act.error} />
         {user ? (
           <Button
             variant="primary"
+            large
             disabled={!data.questionCount || act.isPending}
             onClick={() =>
               act.mutate(async () => {
@@ -76,34 +114,45 @@ function TestPage() {
             }
           >
             {open
-              ? 'Продолжи'
+              ? 'Продолжи со вежбата'
               : data.attempts.length
                 ? 'Обиди се повторно'
-                : 'Започни го тестот'}
+                : 'Започни со вежбата'}
+            <ArrowRight size={20} aria-hidden />
           </Button>
         ) : (
-          <SignInPrompt to="го решаваш тестот" />
+          <SignInPrompt to="вежбаш" />
         )}
-      </div>
+      </section>
 
       {data.attempts.length > 0 && (
-        <div className="card mb-5">
-          <h2 className="mb-2 font-bold">Мои обиди</h2>
-          {data.attempts.map((a) => (
-            <Link
-              key={a.id}
-              to="/attempts/$attemptId"
-              params={{ attemptId: String(a.id) }}
-              className="flex items-center gap-3 border-t border-[var(--edge)] py-2 text-sm no-underline"
-            >
-              <span className="mr-auto">{dateTime(a.startedAt)}</span>
-              <AttemptBadge attempt={a} />
-            </Link>
-          ))}
-        </div>
+        <section className="mt-12 max-w-2xl">
+          <h2 className="kicker mb-2">Претходни обиди</h2>
+          <ul>
+            {data.attempts.map((a) => (
+              <li key={a.id}>
+                <Link
+                  to="/attempts/$attemptId"
+                  params={{ attemptId: String(a.id) }}
+                  className="flex min-h-12 items-center gap-3 border-b border-[var(--edge)] text-[var(--text)] no-underline hover:text-[var(--subject-ink)]"
+                >
+                  <span className="mr-auto">{dateTime(a.startedAt)}</span>
+                  <AttemptBadge attempt={a} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      {isAdmin && <Editor test={data} />}
+      {isAdmin && (
+        <div className="mt-12">
+          <h2 className="kicker mb-3">
+            Уредување · {gradeLabel(data.course.grade)}
+          </h2>
+          <Editor test={data} />
+        </div>
+      )}
     </Page>
   )
 }

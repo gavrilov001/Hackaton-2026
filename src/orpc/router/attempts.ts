@@ -20,6 +20,7 @@ import {
 } from '#/server/grading'
 import { llmPost } from '#/server/llm'
 import { byId, found, id } from './shared'
+import { courseBrief } from './courses'
 import { testQuestions, visibleTest } from './tests'
 
 const GRACE_MS = 60 * 1000 // for a slow connection when time runs out
@@ -146,7 +147,13 @@ export const attemptRoutes = {
       ])
       return {
         ...attempt,
-        test: { id: test.id, title: test.title, courseId: test.courseId },
+        test: {
+          id: test.id,
+          title: test.title,
+          courseId: test.courseId,
+          lessonId: test.lessonId,
+        },
+        course: await courseBrief(test.courseId),
         deadline: deadline(attempt.startedAt, test.timeLimitMinutes),
         questions: asked.map((question) => {
           const answer = answers.find((a) => a.questionId === question.id)

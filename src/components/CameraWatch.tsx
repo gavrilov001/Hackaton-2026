@@ -105,17 +105,17 @@ export function CameraWatch() {
 
   return (
     <>
-      <div className="card flex flex-wrap items-center gap-3 !p-3 text-sm">
+      <div className="space-y-3 text-sm">
         <video
           ref={video}
           muted
           playsInline
-          className={`w-32 -scale-x-100 rounded-lg ${state === 'on' ? '' : 'hidden'}`}
+          className={`w-full -scale-x-100 rounded-lg ${state === 'on' ? '' : 'hidden'}`}
         />
-        <p className="muted mr-auto max-w-md">
+        <p className="muted">
           {state === 'failed'
             ? 'Камерата не може да се вклучи. Провери дали е дозволена.'
-            : 'Камерата те предупредува ако го напуштиш кадарот. Ништо не се снима и не се испраќа.'}
+            : 'Камерата те предупредува ако го напуштиш кадарот. Ништо не се снима.'}
         </p>
         <Button small onClick={() => setState(wanted ? 'off' : 'starting')}>
           {state === 'starting'

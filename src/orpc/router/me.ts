@@ -1,4 +1,12 @@
-import { and, count, eq } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+} from 'drizzle-orm'
 import * as z from 'zod'
 import { db } from '#/db/index'
 import {
@@ -8,6 +16,9 @@ import {
   lessonProgress,
   lessons,
   listFollows,
+  subjects,
+  testAttempts,
+  tests,
 } from '#/db/schema'
 import { userProcedure } from '#/orpc/base'
 import { visibleCourse } from './courses'
@@ -71,7 +82,106 @@ async function setLesson(userId: string, lessonId: number, done: boolean) {
   return state
 }
 
+/** Everything the learner started, newest first, with the next step in each. */
+async function overview(userId: string) {
+  const [enrolled, completed, attempts] = await Promise.all([
+    db
+      .select({ courseId: enrollments.courseId, at: enrollments.startedAt })
+      .from(enrollments)
+      .where(eq(enrollments.userId, userId)),
+    db
+      .select({
+        lessonId: lessonProgress.lessonId,
+        courseId: lessons.courseId,
+        at: lessonProgress.completedAt,
+      })
+      .from(lessonProgress)
+      .innerJoin(lessons, eq(lessons.id, lessonProgress.lessonId))
+      .where(eq(lessonProgress.userId, userId)),
+    db
+      .select({
+        id: testAttempts.id,
+        status: testAttempts.status,
+        score: testAttempts.score,
+        maxScore: testAttempts.maxScore,
+        passed: testAttempts.passed,
+        at: testAttempts.startedAt,
+        testId: tests.id,
+        testTitle: tests.title,
+        lessonId: tests.lessonId,
+        courseId: tests.courseId,
+      })
+      .from(testAttempts)
+      .innerJoin(tests, eq(tests.id, testAttempts.testId))
+      .where(eq(testAttempts.userId, userId))
+      .orderBy(desc(testAttempts.startedAt)),
+  ])
+  const ids = [
+    ...new Set([...enrolled, ...completed, ...attempts].map((r) => r.courseId)),
+  ]
+  if (!ids.length) return { courses: [], openAttempts: [], results: [] }
+
+  const [courseRows, lessonRows] = await Promise.all([
+    db
+      .select({ ...getTableColumns(courses), subjectName: subjects.name })
+      .from(courses)
+      .innerJoin(subjects, eq(subjects.id, courses.subjectId))
+      .where(inArray(courses.id, ids)),
+    db
+      .select({
+        id: lessons.id,
+        courseId: lessons.courseId,
+        title: lessons.title,
+      })
+      .from(lessons)
+      .where(inArray(lessons.courseId, ids))
+      .orderBy(asc(lessons.position), asc(lessons.id)),
+  ])
+  const done = new Set(completed.map((c) => c.lessonId))
+  const last = (courseId: number) =>
+    Math.max(
+      0,
+      ...[...enrolled, ...completed, ...attempts]
+        .filter((r) => r.courseId === courseId)
+        .map((r) => r.at.getTime()),
+    )
+  const byCourse = new Map(courseRows.map((c) => [c.id, c]))
+  const withCourse = <T extends { courseId: number }>(rows: T[]) =>
+    rows
+      .filter((r) => byCourse.has(r.courseId))
+      .map((r) => ({ ...r, course: byCourse.get(r.courseId)! }))
+
+  return {
+    courses: courseRows
+      .map((course) => {
+        const own = lessonRows.filter((l) => l.courseId === course.id)
+        const next = own.find((l) => !done.has(l.id))
+        return {
+          course,
+          total: own.length,
+          done: own.filter((l) => done.has(l.id)).length,
+          nextLesson: next
+            ? {
+                id: next.id,
+                title: next.title,
+                number: own.indexOf(next) + 1,
+              }
+            : null,
+          lastActivity: last(course.id),
+        }
+      })
+      .sort((a, b) => b.lastActivity - a.lastActivity),
+    openAttempts: withCourse(
+      attempts.filter((a) => a.status === 'in_progress'),
+    ),
+    results: withCourse(attempts.filter((a) => a.status !== 'in_progress')),
+  }
+}
+
 export const meRoutes = {
+  overview: userProcedure
+    .route({ method: 'GET', path: '/me/overview', tags: ['me'] })
+    .handler(({ context }) => overview(context.user.id)),
   profile: userProcedure
     .route({ method: 'GET', path: '/me', tags: ['me'] })
     .handler(({ context }) => ({

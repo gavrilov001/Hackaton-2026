@@ -23,6 +23,15 @@ export const sourceTypeLabel: Record<(typeof sourceTypes)[number], string> = {
   text: 'Текст',
 }
 
+const roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
+
+export const gradeRoman = (grade: number) => roman[grade] ?? String(grade)
+
+export const gradeLabel = (grade?: number | null) =>
+  grade ? `${gradeRoman(grade)} одделение` : ''
+
+export const grades = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
 export const documentStatusLabel = {
   processing: 'Се обработува',
   ready: 'Подготвен',

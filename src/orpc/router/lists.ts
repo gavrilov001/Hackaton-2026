@@ -2,7 +2,13 @@ import { ORPCError } from '@orpc/server'
 import { and, asc, eq, isNull, or } from 'drizzle-orm'
 import * as z from 'zod'
 import { db } from '#/db/index'
-import { courseListItems, courseLists, courses, listFollows } from '#/db/schema'
+import {
+  courseListItems,
+  courseLists,
+  courses,
+  listFollows,
+  subjects,
+} from '#/db/schema'
 import { isAdmin, publicProcedure, userProcedure } from '#/orpc/base'
 import { byId, found, id, uniqueSlug } from './shared'
 
@@ -67,9 +73,10 @@ export const listRoutes = {
     .handler(async ({ input, context }) => {
       const list = await findList(input.id, context.user)
       const items = await db
-        .select({ course: courses })
+        .select({ course: courses, subjectName: subjects.name })
         .from(courseListItems)
         .innerJoin(courses, eq(courses.id, courseListItems.courseId))
+        .innerJoin(subjects, eq(subjects.id, courses.subjectId))
         .where(
           and(
             eq(courseListItems.listId, list.id),
@@ -77,7 +84,13 @@ export const listRoutes = {
           ),
         )
         .orderBy(asc(courseListItems.position))
-      return { ...list, courses: items.map((i) => i.course) }
+      return {
+        ...list,
+        courses: items.map((i) => ({
+          ...i.course,
+          subjectName: i.subjectName,
+        })),
+      }
     }),
   create: userProcedure
     .route({ method: 'POST', path: '/lists', tags: ['lists'] })
