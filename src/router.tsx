@@ -14,6 +14,14 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
+    defaultNotFoundComponent: () => (
+      <p className="muted p-10 text-center">Страницата не постои.</p>
+    ),
+    defaultErrorComponent: () => (
+      <p className="muted p-10 text-center">
+        Нешто тргна наопаку. Освежи ја страницата.
+      </p>
+    ),
   })
 
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })

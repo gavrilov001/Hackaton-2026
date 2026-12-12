@@ -165,55 +165,8 @@ body,
 
 body {
   margin: 0;
-  color: var(--sea-ink);
   font-family: var(--font-sans);
-  background-color: var(--bg-base);
-  background:
-    radial-gradient(1100px 620px at -8% -10%, var(--hero-a), transparent 58%),
-    radial-gradient(1050px 620px at 112% -12%, var(--hero-b), transparent 62%),
-    radial-gradient(720px 380px at 50% 115%, rgba(79, 184, 178, 0.1), transparent 68%),
-    linear-gradient(180deg, color-mix(in oklab, var(--sand) 68%, white) 0%, var(--foam) 44%, var(--bg-base) 100%);
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.28;
-  background:
-    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.8), transparent 34%),
-    radial-gradient(circle at 78% 26%, rgba(79, 184, 178, 0.2), transparent 42%),
-    radial-gradient(circle at 42% 82%, rgba(47, 106, 74, 0.14), transparent 36%);
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.14;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
-}
-
-a {
-  color: var(--lagoon-deep);
-  text-decoration-color: rgba(50, 143, 151, 0.4);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-
-a:hover {
-  color: #246f76;
 }
 
 code {
@@ -343,5 +296,150 @@ a {
   body {
     background-color: var(--background);
     color: var(--foreground);
+  }
+}
+
+/* ---- App design ------------------------------------------------------- */
+:root {
+  --bg: #f6f7fb;
+  --panel: #ffffff;
+  --text: #171a2b;
+  --muted-text: #626a82;
+  --edge: #e3e6ef;
+  --brand: #4f46e5;
+  --brand-strong: #4338ca;
+  --brand-soft: #eef0ff;
+  --good: #15803d;
+  --warn: #b45309;
+  --bad: #dc2626;
+}
+
+.dark {
+  --bg: #0e1018;
+  --panel: #171a26;
+  --text: #e8eaf4;
+  --muted-text: #9aa1ba;
+  --edge: #2a2e40;
+  --brand: #818cf8;
+  --brand-strong: #a5b4fc;
+  --brand-soft: #23264a;
+  --good: #4ade80;
+  --warn: #fbbf24;
+  --bad: #f87171;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+  }
+}
+
+@layer components {
+  .link {
+    color: var(--brand);
+    text-decoration: none;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  .muted {
+    color: var(--muted-text);
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+  }
+  .field {
+    width: 100%;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+  }
+  .field:focus {
+    outline: 2px solid var(--brand);
+    outline-offset: -1px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 9px;
+    border: 1px solid var(--edge);
+    background: var(--panel);
+    color: var(--text);
+    padding: 0.45rem 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    border-color: var(--brand);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .btn-primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
+  .dark .btn-primary {
+    color: #11132b;
+  }
+  .btn-danger {
+    color: var(--bad);
+  }
+  .btn-sm {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.78rem;
+  }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand-strong);
+    padding: 0.1rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-good {
+    background: color-mix(in srgb, var(--good) 14%, transparent);
+    color: var(--good);
+  }
+  .badge-warn {
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    color: var(--warn);
+  }
+  .badge-bad {
+    background: color-mix(in srgb, var(--bad) 14%, transparent);
+    color: var(--bad);
+  }
+  .nav {
+    color: var(--muted-text);
+    text-decoration: none;
+    border-radius: 8px;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .nav:hover {
+    color: var(--text);
+  }
+  .nav-active {
+    background: var(--brand-soft);
+    color: var(--brand-strong);
   }
 }

@@ -10,9 +10,12 @@ import { nitro } from 'nitro/vite'
 
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
+  // native module used for OCR on the server: Vite must not try to bundle it
+  optimizeDeps: { exclude: ['@napi-rs/canvas'] },
   plugins: [
     devtools(),
-    nitro(),
+    // PDF processing continues after the response, so allow long functions
+    nitro({ vercel: { functions: { maxDuration: 300 } } }),
     tailwindcss(),
     tanstackStart(),
     viteReact(),
